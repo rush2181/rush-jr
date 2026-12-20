@@ -20,12 +20,21 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "output": "static",
+      "favicon": "./assets/favicon.png",
+      "name": "RUSH JR.",
+      "shortName": "RUSH JR.",
+      "themeColor": "#03060F",
+      "backgroundColor": "#03060F",
+      "display": "standalone"
     },
     "plugins": [
       "expo-router"
     ],
     "scheme": "rushjr",
-    "backgroundColor": "#03060F"
+    "backgroundColor": "#03060F",
+    "experiments": {
+      "baseUrl": "/rush-jr"
+    }
   }
 }

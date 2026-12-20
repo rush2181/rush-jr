@@ -11,6 +11,7 @@
 - [x] Persistent conversation history (SQLite), list/load/delete
 - [x] Personality engine (versioned system prompt)
 - [x] Backend tests (18), TypeScript check, iOS bundle build
+- [x] Web app for the iPhone Home Screen via GitHub Pages (icon, full-screen, connection settings in the app)
 
 ### How Phase 1 was verified
 
@@ -29,15 +30,15 @@
 ## Known limitations (Phase 1)
 
 - No streaming: the full reply appears at once (typing indicator while waiting).
-- Single user, no accounts. `RUSH_APP_TOKEN` is a shared secret; it's compiled into the
-  app bundle, so it protects against strangers on the network, not against someone with the app.
+- Single user, no accounts. `RUSH_APP_TOKEN` is a shared secret, entered once in the app's
+  System screen and stored on the device (not part of the public web build).
 - No HTTPS built in: put a reverse proxy (Caddy/nginx) or tunnel in front before using it outside your LAN.
 - Context = last 40 messages; older messages of very long conversations are not sent to the model.
 - Voice, tasks, calendar, web search and long-term memory are not implemented. Their screens
   say so plainly; RUSH JR. is also instructed to say these aren't available.
 - Markdown in replies is shown as plain text.
 - No rate limiting on the backend.
-- The web preview is not a supported target (no `react-native-web` dependency).
+- Web app (GitHub Pages) needs an HTTPS backend; Home Screen web apps can't use all native features (relevant for Voice later).
 
 ## Phase 2 – Memory, Voice, Streaming
 

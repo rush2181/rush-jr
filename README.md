@@ -49,6 +49,33 @@ npx expo start
 
 Scan the QR code with the iPhone camera (opens Expo Go), or press `i` for the simulator.
 
+## 3. On the iPhone Home Screen (web app via GitHub Pages)
+
+Every push to `main` that touches `app/` builds the web version and publishes it to
+**https://rush2181.github.io/rush-jr/** (workflow: `.github/workflows/deploy-web.yml`).
+
+One-time setup on GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+
+The page is HTTPS, so the backend must be reachable over **HTTPS** too (browsers block
+calls from an HTTPS page to plain `http://`). Options: host the backend on a service
+such as Render, Railway or Fly.io, or put a tunnel / reverse proxy with a certificate
+in front of your own computer. On the backend set:
+
+```
+ANTHROPIC_API_KEY=...
+RUSH_APP_TOKEN=<long random string>   # required: the backend is now on the internet
+RUSH_CORS_ORIGINS=["https://rush2181.github.io"]
+```
+
+Then on the iPhone:
+1. Open https://rush2181.github.io/rush-jr/ in **Safari**.
+2. RUSH JR. → status pill → **System**: enter the backend URL and the app token → *Save & connect*.
+3. **Share → Add to Home Screen**. RUSH JR. now opens full-screen with its own icon.
+
+The URL and token are stored only in that browser on your phone, not in the public site.
+Optional: set a repository variable `RUSH_API_URL` (Settings → Secrets and variables →
+Actions → Variables) to pre-fill the backend URL.
+
 ## Tests and checks
 
 ```bash

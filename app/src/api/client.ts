@@ -1,4 +1,4 @@
-import { config } from '@/config';
+import { getConnection, requestTimeoutMs } from '@/config';
 import type { ApiErrorBody, ChatResponse, Conversation, Health, Message } from './types';
 
 export class ApiError extends Error {
@@ -23,18 +23,19 @@ function isErrorBody(x: unknown): x is ApiErrorBody {
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), config.requestTimeoutMs);
+  const { apiUrl, appToken } = getConnection();
+  const timer = setTimeout(() => controller.abort(), requestTimeoutMs);
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (init.body) headers['Content-Type'] = 'application/json';
-  if (config.appToken) headers.Authorization = `Bearer ${config.appToken}`;
+  if (appToken) headers.Authorization = `Bearer ${appToken}`;
 
   let res: Response;
   try {
-    res = await fetch(`${config.apiUrl}${path}`, { ...init, headers, signal: controller.signal });
+    res = await fetch(`${apiUrl}${path}`, { ...init, headers, signal: controller.signal });
   } catch (e) {
     const aborted = e instanceof Error && e.name === 'AbortError';
     throw new ApiError(
-      aborted ? 'The request timed out.' : `Can't reach RUSH JR. at ${config.apiUrl}.`,
+      aborted ? 'The request timed out.' : `Can't reach RUSH JR. at ${apiUrl}.`,
       aborted ? 'timeout' : 'network',
       null,
     );

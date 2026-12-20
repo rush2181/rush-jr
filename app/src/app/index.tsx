@@ -11,6 +11,7 @@ import { ModuleCard } from '@/components/ModuleCard';
 import { Orb } from '@/components/Orb';
 import { Screen } from '@/components/Screen';
 import { useBackendStatus } from '@/hooks/useBackendStatus';
+import { useHydrated } from '@/hooks/useHydrated';
 import { colors, radius, space, type } from '@/theme/tokens';
 
 function greeting(): string {
@@ -23,6 +24,7 @@ function greeting(): string {
 
 export default function Home() {
   const insets = useSafeAreaInsets();
+  const hydrated = useHydrated();
   const { status } = useBackendStatus();
   const [recent, setRecent] = useState<Conversation[]>([]);
 
@@ -51,7 +53,7 @@ export default function Home() {
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.hero}>
             <Orb size={120} />
-            <Text style={styles.hello}>{greeting()}</Text>
+            <Text style={styles.hello}>{hydrated ? greeting() : 'Hello'}</Text>
             <Text style={[type.hero, styles.center]}>How can I help{'\n'}you today?</Text>
           </View>
 
