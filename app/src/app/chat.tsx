@@ -66,7 +66,8 @@ function ChatView({ params }: { params: Params }) {
             ref={listRef}
             data={chat.messages}
             keyExtractor={(m) => m.id}
-            renderItem={({ item }) => <MessageBubble message={item} />}
+            extraData={chat.memoryEvents}
+            renderItem={({ item }) => <MessageBubble message={item} memoryEvents={chat.memoryEvents[item.id]} />}
             contentContainerStyle={styles.list}
             onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
             keyboardDismissMode="interactive"

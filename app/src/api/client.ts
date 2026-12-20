@@ -1,5 +1,5 @@
 import { getConnection, requestTimeoutMs } from '@/config';
-import type { ApiErrorBody, ChatResponse, Conversation, Health, Message } from './types';
+import type { ApiErrorBody, ChatResponse, Conversation, Health, Memory, MemoryCategory, MemoryList, Message } from './types';
 
 export class ApiError extends Error {
   constructor(
@@ -64,4 +64,14 @@ export const api = {
     request<Message[]>(`/api/v1/conversations/${encodeURIComponent(conversationId)}/messages`),
   deleteConversation: (conversationId: string) =>
     request<void>(`/api/v1/conversations/${encodeURIComponent(conversationId)}`, { method: 'DELETE' }),
+
+  memories: () => request<MemoryList>('/api/v1/memories'),
+  addMemory: (content: string, category: MemoryCategory) =>
+    request<Memory>('/api/v1/memories', { method: 'POST', body: JSON.stringify({ content, category }) }),
+  updateMemory: (id: string, patch: { content?: string; category?: MemoryCategory }) =>
+    request<Memory>(`/api/v1/memories/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  deleteMemory: (id: string) => request<void>(`/api/v1/memories/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  deleteAllMemories: () => request<void>('/api/v1/memories?confirm=true', { method: 'DELETE' }),
+  setMemoryEnabled: (enabled: boolean) =>
+    request<{ enabled: boolean }>('/api/v1/memories/settings', { method: 'PUT', body: JSON.stringify({ enabled }) }),
 };

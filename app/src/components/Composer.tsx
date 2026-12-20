@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { colors, radius, space } from '@/theme/tokens';
 import { ArrowUpIcon, WaveformIcon } from './Icons';
@@ -39,6 +39,14 @@ export function Composer({ onSend, onVoice, disabled = false, placeholder = 'Ask
         editable={!disabled}
         submitBehavior="submit"
         onSubmitEditing={submit}
+        onKeyPress={(e) => {
+          // Web: Enter sends, Shift+Enter makes a new line (multiline inputs ignore submitBehavior there).
+          const ne = e.nativeEvent as { key: string; shiftKey?: boolean; isComposing?: boolean };
+          if (Platform.OS === 'web' && ne.key === 'Enter' && !ne.shiftKey && !ne.isComposing) {
+            e.preventDefault();
+            submit();
+          }
+        }}
         returnKeyType="send"
         accessibilityLabel="Message RUSH JR."
       />
@@ -76,6 +84,8 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
   },
   input: {
+    // Web: no browser focus ring; the glass pill itself is the focus affordance.
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
     flex: 1,
     color: colors.text,
     fontSize: 16,

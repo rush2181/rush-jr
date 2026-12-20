@@ -37,6 +37,7 @@ class ChatResponse(BaseModel):
     conversation: ConversationOut
     user_message: MessageOut
     reply: MessageOut
+    memory_events: list["MemoryEventOut"] = []
 
 
 class HealthOut(BaseModel):
@@ -45,8 +46,52 @@ class HealthOut(BaseModel):
     version: str
     ai_configured: bool
     model: str
+    storage: Literal["sqlite", "postgres"]
+    web_search: bool
 
 
 class ErrorOut(BaseModel):
     error: str
     message: str
+
+
+MemoryCategoryIn = Literal["person", "preference", "fact", "goal", "routine", "other"]
+
+
+class MemoryOut(BaseModel):
+    id: str
+    content: str
+    category: str
+    source: Literal["chat", "manual"]
+    created_at: str
+    updated_at: str
+
+
+class MemoryEventOut(BaseModel):
+    action: Literal["saved", "updated", "deleted"]
+    memory: MemoryOut
+
+
+class MemoryListOut(BaseModel):
+    enabled: bool
+    items: list[MemoryOut]
+
+
+class MemoryCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    content: str = Field(min_length=1, max_length=500)
+    category: MemoryCategoryIn = "other"
+
+
+class MemoryPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    content: str | None = Field(default=None, min_length=1, max_length=500)
+    category: MemoryCategoryIn | None = None
+
+
+class MemorySettingsIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: bool
+
+
+ChatResponse.model_rebuild()

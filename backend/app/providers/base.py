@@ -1,8 +1,8 @@
 """Provider-neutral contract for AI models.
 
 RUSH JR. CORE only talks to `AIProvider`. Adding another model vendor means
-adding one class that implements `complete()` and mapping its errors onto the
-`ProviderError` hierarchy below.
+adding one class that implements `complete()` (including its own tool-calling
+loop) and mapping its errors onto the `ProviderError` hierarchy below.
 """
 
 from dataclasses import dataclass, field
@@ -18,12 +18,37 @@ class ChatTurn:
 
 
 @dataclass(frozen=True)
+class SystemPart:
+    """A piece of the system prompt. `stable` parts come first and are cached."""
+
+    text: str
+    stable: bool = False
+
+
+@dataclass(frozen=True)
+class ToolResult:
+    content: str
+    is_error: bool = False
+
+
+class ToolHandler(Protocol):
+    """Client-side tools offered to the model for one turn."""
+
+    @property
+    def specs(self) -> list[dict]: ...  # name, description, input_schema (JSON Schema)
+
+    def execute(self, name: str, tool_input: object) -> ToolResult: ...
+
+
+@dataclass(frozen=True)
 class Completion:
     text: str
     model: str
     stop_reason: str | None
     input_tokens: int = 0
     output_tokens: int = 0
+    tool_calls: int = 0
+    web_searches: int = 0
     extra: dict = field(default_factory=dict)
 
 
@@ -68,4 +93,10 @@ class ProviderRefusal(ProviderError):
 class AIProvider(Protocol):
     name: str
 
-    async def complete(self, *, system: str, turns: list[ChatTurn]) -> Completion: ...
+    async def complete(
+        self,
+        *,
+        system: list[SystemPart],
+        turns: list[ChatTurn],
+        tools: ToolHandler | None = None,
+    ) -> Completion: ...

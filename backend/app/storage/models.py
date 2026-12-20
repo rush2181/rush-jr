@@ -1,6 +1,9 @@
 from dataclasses import dataclass
 from typing import Literal
 
+MemoryCategory = Literal["person", "preference", "fact", "goal", "routine", "other"]
+MEMORY_CATEGORIES: tuple[str, ...] = ("person", "preference", "fact", "goal", "routine", "other")
+
 
 @dataclass(frozen=True)
 class Conversation:
@@ -18,3 +21,13 @@ class StoredMessage:
     content: str
     created_at: str
     model: str | None = None
+
+
+@dataclass(frozen=True)
+class Memory:
+    id: str
+    content: str
+    category: str
+    source: Literal["chat", "manual"]
+    created_at: str
+    updated_at: str

@@ -1,17 +1,18 @@
 """RUSH JR. CORE: turns a user message into a reply.
 
-Phase 1 flow: validate -> load short-term context -> ask the AI provider ->
-persist the exchange. Tool selection, memory retrieval and planning plug in
-here in later phases (see ARCHITECTURE.md).
+Flow: load short-term context (recent messages) + long-term memory ->
+ask the AI provider (with memory tools) -> persist the exchange.
 """
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
 
+from app.core.memory import MemoryEvent, MemoryToolbox, memory_enabled, render_memory_context
 from app.core.personality import SYSTEM_PROMPT
-from app.providers.base import AIProvider, ChatTurn
+from app.providers.base import AIProvider, ChatTurn, SystemPart
 from app.storage.models import Conversation, StoredMessage
-from app.storage.repository import ConversationRepository
+from app.storage.repository import Repository
 
 
 class ConversationNotFound(Exception):
@@ -23,6 +24,7 @@ class ChatResult:
     conversation: Conversation
     user_message: StoredMessage
     reply: StoredMessage
+    memory_events: list[MemoryEvent] = field(default_factory=list)
 
 
 def _title_from(text: str, limit: int = 48) -> str:
@@ -31,19 +33,27 @@ def _title_from(text: str, limit: int = 48) -> str:
 
 
 class RushCore:
-    def __init__(self, provider: AIProvider, repo: ConversationRepository, history_window: int):
+    def __init__(self, provider: AIProvider, repo: Repository, history_window: int):
         self._provider = provider
         self._repo = repo
         self._history_window = history_window
+
+    def _context(self) -> tuple[list[SystemPart], MemoryToolbox | None]:
+        enabled = memory_enabled(self._repo)
+        memories = self._repo.list_memories() if enabled else []
+        today = datetime.now(UTC).strftime("%A, %Y-%m-%d (UTC)")
+        system = [
+            SystemPart(SYSTEM_PROMPT, stable=True),
+            SystemPart(f"Today is {today}.\n\n{render_memory_context(memories, enabled)}"),
+        ]
+        return system, (MemoryToolbox(self._repo) if enabled else None)
 
     async def chat(self, text: str, conversation_id: str | None = None) -> ChatResult:
         if conversation_id:
             conversation = await asyncio.to_thread(self._repo.get_conversation, conversation_id)
             if conversation is None:
                 raise ConversationNotFound(conversation_id)
-            history = await asyncio.to_thread(
-                self._repo.recent_messages, conversation_id, self._history_window
-            )
+            history = await asyncio.to_thread(self._repo.recent_messages, conversation_id, self._history_window)
         else:
             conversation = None
             history = []
@@ -54,9 +64,11 @@ class RushCore:
 
         turns = [ChatTurn(m.role, m.content) for m in history]
         turns.append(ChatTurn("user", text))
+        system, toolbox = await asyncio.to_thread(self._context)
 
-        # Provider errors propagate; nothing is persisted for a failed exchange.
-        completion = await self._provider.complete(system=SYSTEM_PROMPT, turns=turns)
+        # Provider errors propagate; nothing is persisted for a failed exchange
+        # (memories saved by tools before a failure stay saved and are visible in the app).
+        completion = await self._provider.complete(system=system, turns=turns, tools=toolbox)
 
         if conversation is None:
             conversation = await asyncio.to_thread(self._repo.create_conversation, _title_from(text))
@@ -64,4 +76,5 @@ class RushCore:
         user_msg, reply = await asyncio.to_thread(
             self._repo.append_exchange, conversation.id, text, completion.text, completion.model
         )
-        return ChatResult(conversation=conversation, user_message=user_msg, reply=reply)
+        events = toolbox.events if toolbox else []
+        return ChatResult(conversation=conversation, user_message=user_msg, reply=reply, memory_events=events)

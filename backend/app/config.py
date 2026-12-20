@@ -20,7 +20,11 @@ class Settings(BaseSettings):
     max_tokens: int = Field(default=16000, ge=256, le=64000, alias="RUSH_MAX_TOKENS")
     request_timeout_s: float = Field(default=120.0, gt=0, alias="RUSH_REQUEST_TIMEOUT_S")
 
+    # Production: a Postgres URL (e.g. a free Neon database). Empty: local SQLite file.
+    database_url: SecretStr | None = Field(default=None, alias="DATABASE_URL")
     database_path: str = Field(default="./data/rush_jr.db", alias="RUSH_DATABASE_PATH")
+    # Let RUSH JR. search the web (Anthropic server-side tool, billed per search).
+    web_search: bool = Field(default=True, alias="RUSH_WEB_SEARCH")
     # How many past messages are sent to the model as short-term context.
     history_window: int = Field(default=40, ge=2, le=400, alias="RUSH_HISTORY_WINDOW")
     max_message_chars: int = Field(default=8000, ge=1, alias="RUSH_MAX_MESSAGE_CHARS")

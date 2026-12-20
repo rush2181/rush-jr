@@ -25,7 +25,8 @@ def test_chat_creates_conversation_and_persists(client, provider):
     assert data["conversation"]["title"] == "Plan my week"
 
     call = provider.calls[0]
-    assert call["system"] == SYSTEM_PROMPT
+    assert call["system"][0].text == SYSTEM_PROMPT and call["system"][0].stable
+    assert "memory is ON" in call["system"][1].text
     assert [(t.role, t.content) for t in call["turns"]] == [("user", "Plan my week")]
 
     conv_id = data["conversation"]["id"]

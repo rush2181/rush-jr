@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ApiError, api } from '@/api/client';
-import type { Message } from '@/api/types';
+import type { ChatResponse, Message, MemoryEvent } from '@/api/types';
 
 export type ChatStatus = 'idle' | 'loading-history' | 'sending';
 
@@ -12,6 +12,8 @@ export interface ChatState {
   error: ApiError | null;
   /** Text of the message that failed, so it can be retried. */
   failedText: string | null;
+  /** Memory changes made while producing a reply, keyed by the reply's message id. */
+  memoryEvents: Record<string, MemoryEvent[]>;
 }
 
 function toApiError(e: unknown): ApiError {
@@ -25,6 +27,7 @@ export function useChat(initialConversationId?: string | null) {
     status: initialConversationId ? 'loading-history' : 'idle',
     error: null,
     failedText: null,
+    memoryEvents: {},
   });
   const busy = useRef(false);
   const convRef = useRef<string | null>(initialConversationId ?? null);
@@ -41,9 +44,9 @@ export function useChat(initialConversationId?: string | null) {
     };
   }, [initialConversationId]);
 
-  const send = useCallback(async (raw: string) => {
+  const send = useCallback(async (raw: string): Promise<ChatResponse | null> => {
     const text = raw.trim();
-    if (!text || busy.current) return;
+    if (!text || busy.current) return null;
     busy.current = true;
 
     // Optimistic bubble; replaced by the stored message on success.
@@ -59,7 +62,9 @@ export function useChat(initialConversationId?: string | null) {
         conversationId: res.conversation.id,
         status: 'idle',
         messages: [...s.messages.filter((m) => m.id !== tempId), res.user_message, res.reply],
+        memoryEvents: res.memory_events?.length ? { ...s.memoryEvents, [res.reply.id]: res.memory_events } : s.memoryEvents,
       }));
+      return res;
     } catch (e) {
       setState((s) => ({
         ...s,
@@ -68,6 +73,7 @@ export function useChat(initialConversationId?: string | null) {
         failedText: text,
         messages: s.messages.filter((m) => m.id !== tempId),
       }));
+      return null;
     } finally {
       busy.current = false;
     }

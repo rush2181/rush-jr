@@ -60,9 +60,9 @@ export default function Home() {
           <Text style={[type.label, styles.section]}>MODULES</Text>
           <View style={styles.grid}>
             <ModuleCard title="Conversation" subtitle="Talk with RUSH JR." live onPress={() => router.push('/chat')} />
-            <ModuleCard title="Voice" subtitle="Speak instead of type" live={false} onPress={() => router.push('/voice')} />
+            <ModuleCard title="Voice" subtitle="Speak instead of type" live onPress={() => router.push('/voice')} />
             <ModuleCard title="Tasks" subtitle="Plans and to-dos" live={false} onPress={() => router.push('/tasks')} />
-            <ModuleCard title="Memory" subtitle="What RUSH JR. keeps" live={false} onPress={() => router.push('/memory')} />
+            <ModuleCard title="Memory" subtitle="What RUSH JR. remembers" live onPress={() => router.push('/memory')} />
           </View>
 
           {recent.length > 0 && (

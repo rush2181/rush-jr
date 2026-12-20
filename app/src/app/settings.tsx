@@ -96,6 +96,12 @@ export default function Settings() {
           />
           <Row label="AI model" value={h ? h.model : '—'} />
           <Row label="AI configured" value={h ? (h.ai_configured ? 'Yes' : 'No: set ANTHROPIC_API_KEY on the server') : '—'} tone={h ? (h.ai_configured ? 'ok' : 'bad') : undefined} />
+          <Row
+            label="Storage"
+            value={h ? (h.storage === 'postgres' ? 'PostgreSQL (permanent)' : 'SQLite (lost on free hosting restarts)') : '—'}
+            tone={h ? (h.storage === 'postgres' ? 'ok' : undefined) : undefined}
+          />
+          <Row label="Web search" value={h ? (h.web_search ? 'On' : 'Off') : '—'} />
           <Row label="Backend version" value={h ? h.version : '—'} />
         </View>
         <Pressable onPress={refresh} style={({ pressed }) => [styles.button, pressed && { opacity: 0.7 }]} accessibilityRole="button">

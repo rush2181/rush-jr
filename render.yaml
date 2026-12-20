@@ -1,0 +1,25 @@
+# Render Blueprint for the RUSH JR. backend (https://render.com/docs/blueprint-spec).
+# Render → New → Blueprint → pick this repo. You will be asked for the two secrets.
+# Free web services sleep after 15 min idle (first request then takes ~1 min) and
+# their disk is wiped on every restart, so memories MUST live in an external
+# Postgres (e.g. a free Neon database) via DATABASE_URL.
+services:
+  - type: web
+    name: rush-jr-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:create_app --factory --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.1
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: RUSH_APP_TOKEN
+        generateValue: true
+      - key: RUSH_CORS_ORIGINS
+        value: '["https://rush2181.github.io"]'

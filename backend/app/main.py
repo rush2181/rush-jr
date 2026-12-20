@@ -13,7 +13,7 @@ from app.config import Settings, get_settings
 from app.core.orchestrator import RushCore
 from app.providers.base import AIProvider, ProviderError
 from app.providers.registry import build_provider
-from app.storage.repository import ConversationRepository, SQLiteConversationRepository
+from app.storage.repository import Repository, build_repository
 
 log = logging.getLogger("rush_jr")
 
@@ -21,12 +21,13 @@ log = logging.getLogger("rush_jr")
 def create_app(
     settings: Settings | None = None,
     provider: AIProvider | None = None,
-    repo: ConversationRepository | None = None,
+    repo: Repository | None = None,
 ) -> FastAPI:
     logging.basicConfig(level=logging.INFO)
     settings = settings or get_settings()
     owns_repo = repo is None
-    repo = repo or SQLiteConversationRepository(settings.database_path)
+    db_url = settings.database_url.get_secret_value() if settings.database_url else None
+    repo = repo or build_repository(db_url, settings.database_path)
     provider = provider or build_provider(settings)
 
     @asynccontextmanager
@@ -34,7 +35,7 @@ def create_app(
         if not settings.ai_configured:
             log.warning("ANTHROPIC_API_KEY is not set: /api/v1/chat will return 503.")
         yield
-        if owns_repo and isinstance(repo, SQLiteConversationRepository):
+        if owns_repo:
             repo.close()
 
     app = FastAPI(title="RUSH JR. Backend", version=VERSION, lifespan=lifespan)
@@ -45,7 +46,7 @@ def create_app(
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
-        allow_methods=["GET", "POST", "DELETE"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
     )
 
