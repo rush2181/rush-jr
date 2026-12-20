@@ -1,0 +1,5 @@
+anthropic>=2.23,<3
+fastapi>=0.168,<1
+uvicorn[standard]>=0.30
+pydantic>=2.14,<3
+pydantic-settings>=2.6,<3
